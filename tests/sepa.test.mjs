@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {stores} from '../src/core.mjs';
+import {selectSepaBranch,sepaProduct} from '../src/sepa.mjs';
+const store=stores.find(s=>s.id==='anonima');
+const catalog=[{id:'1',name:'Manteca',include:'^manteca',exclude:'vegetal',unit:'g',amount:200,query:'manteca'},{id:'2',name:'Leche',include:'^leche',unit:'ml',amount:1000,query:'leche'}];
+const butter={name:'Manteca marca',unit:'g',amount:200,price:2000},milk={name:'Leche entera',unit:'l',amount:1,price:1500};
+const branch=(id,products)=>({id,label:'Rosario '+id,products});
+const now=new Date().toISOString();
+test('new store identity; never reuse Libertad',()=>{assert.ok(store);assert.ok(!stores.some(s=>s.id==='libertad'));});
+test('one branch, highest coverage, real package cost and source',()=>{const r=selectSepaBranch([branch('a',[{...butter,price:10}]),branch('b',[butter,milk])],catalog,store,now);assert.equal(r.branchId,'b');assert.equal(r.records.length,2);assert.equal(r.records[0].priceCents,200000);assert.equal(r.records[1].quantity,1000);assert.ok(r.records.every(r=>r.branchId==='b'&&r.localVerified&&!r.availabilityVerified&&r.checkedAt===now&&r.url.includes('sepa-precios')));});
+test('date is not replaced by execution time',()=>{assert.throws(()=>selectSepaBranch([],catalog,store,new Date(Date.now()-48*3600000).toISOString()),/fecha no vigente/);});
+test('reject zero price and incompatible sizes',()=>{assert.equal(sepaProduct({...butter,price:0},catalog[0],store),null);const r=selectSepaBranch([branch('a',[{...butter,amount:1,unit:'un'}])],catalog,store,now);assert.equal(r.records.length,0);});
+test('empty price feed does not make a free item',()=>{const r=selectSepaBranch([branch('a',[])],catalog,store,now);assert.equal(r.records.length,0);assert.equal(r.diagnostics['1'].status,'no_compatible_product');});
