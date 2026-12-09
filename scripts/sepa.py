@@ -18,6 +18,8 @@ def val(row, *keys):
 def chain(row):
     banner = norm(val(row, 'comercio_bandera_nombre', 'bandera_nombre'))
     legal = norm(val(row, 'comercio_razon_social', 'comercio_razonsocial'))
+    for cid, pattern in [('carrefour',r'\bcarrefour\b'),('coto',r'\bcoto\b'),('jumbo',r'\bjumbo\b'),('gallega',r'\bla\s+gallega\b'),('reina',r'\bla\s+reina\b'),('gringa',r'\bla\s+gringa\b'),('santiago',r'\bsuper\s+santiago\b')]:
+        if re.search(pattern,banner) or (not banner and re.search(pattern,legal)): return cid
     if re.search(r'\bla\s*anonima\b', banner) or re.search(r'\bimportadora y exportadora de la patagonia\b', legal): return 'anonima'
     if re.search(r'\b(?:micro\s*go|micro\s*pack)\b', banner): return 'microgo'
     if re.search(r'\bdar\b', banner): return 'dar'
@@ -101,7 +103,7 @@ def scan(z, day, wanted, out, stats, depth=0):
             stats[c]['locations'].add((loc,prov))
             if loc.strip() != 'rosario' or prov.strip() not in ('ar-s','santa fe','s'): continue
             kind=norm(val(r,'sucursales_tipo'))
-            if 'web' in kind or (c=='dar' and ('mayorista' in kind or 'distribu' in kind)): continue
+            if 'web' in kind or 'mayorista' in kind or 'distribu' in kind: continue
             bid='|'.join(k); address=val(r,'sucursales_direccion'); name=val(r,'sucursales_nombre')
             b=out[c].setdefault(bid,{'id':bid,'label':', '.join(v for v in (name,address,'Rosario') if v),'products':[]})
             branches[k]=b
@@ -114,8 +116,8 @@ def scan(z, day, wanted, out, stats, depth=0):
             b['products'].append({'name':name,'brand':val(r,'productos_marca'),'amount':positive(val(r,'productos_cantidad_presentacion')),'unit':val(r,'productos_unidad_medida_presentacion'),'price':price})
 
 def main():
-    wanted=set(sys.argv[1:]) or {'anonima','dar'}
-    if not wanted <= {'anonima','dar'}: raise ValueError('Cadena SEPA desconocida')
+    wanted=set(sys.argv[1:]) or {'anonima','dar','carrefour','coto','jumbo','gallega','reina','gringa','santiago'}
+    if not wanted <= {'anonima','dar','carrefour','coto','jumbo','gallega','reina','gringa','santiago'}: raise ValueError('Cadena SEPA desconocida')
     with tempfile.TemporaryDirectory() as directory:
         path=os.path.join(directory,'sepa.zip')
         # Optional fixture only: explicitly specify the file date, still enforce freshness in JS.
