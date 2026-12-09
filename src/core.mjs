@@ -3,7 +3,6 @@ export const stores=[
 {id:'coto',name:'Coto',url:'https://www.cotodigital.com.ar',type:'coto'},
 {id:'anonima',name:'La Anónima',url:'https://www.laanonima.com.ar',type:'sepa',note:'Precios de lista de una sucursal de Rosario informados a SEPA. Confirmá stock en la tienda.'},
 {id:'gallega',name:'La Gallega',url:'https://www.lagallega.com.ar',type:'asp'},
-{id:'microgo',name:'MicroGo / Micropack',url:'https://www.microgo.com.ar',type:'vtex',note:'Se priorizan precios de una sucursal rosarina en SEPA; si no hay datos, se intenta el catálogo online. Revisá el diagnóstico.'},
 {id:'jumbo',name:'Jumbo',url:'https://www.jumbo.com.ar',type:'vtex'},
 {id:'dia',name:'Día',url:'https://diaonline.supermercadosdia.com.ar',type:'vtex',planningEligible:false,note:'Referencia online: no se confirmó sucursal o entrega en Rosario. No participa del plan de compras local.'},
 {id:'dar',name:'DAR',url:'https://darentucasa.com.ar',type:'asp',note:'Se priorizan precios de una sucursal rosarina en SEPA; si no hay datos, se intenta el catálogo online. Revisá el diagnóstico.'},
