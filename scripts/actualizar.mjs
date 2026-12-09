@@ -11,10 +11,11 @@ const queue=stores.filter(s=>!requested||requested.includes(s.id));
 const diagnostics=structuredClone(data.diagnostics||{}),checks={...data.checks};
 // Never relabel old Libertad records as La Anónima.
 delete diagnostics.libertad;delete checks.libertad;
-data.records=data.records.filter(r=>r.storeId!=='libertad');
+delete diagnostics.microgo;delete checks.microgo;
+data.records=data.records.filter(r=>!['libertad','microgo'].includes(r.storeId));
 const output=new Map();let successes=0,failures=0;
 const now=()=>new Date().toISOString(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const wanted=queue.filter(s=>['anonima','microgo','dar'].includes(s.id)).map(s=>s.id);
+const wanted=queue.filter(s=>['anonima','dar'].includes(s.id)).map(s=>s.id);
 const sepaPromise=(async()=>{
  if(!wanted.length)return {data:null,error:null};
  try{
@@ -34,7 +35,11 @@ async function updateStore(store){
   try{
    if(!sepa.data)throw Error(sepa.error||'SEPA no disponible');
    const best=selectSepaBranch(sepa.data.stores[store.id],catalog,store,sepa.data.checkedAt);
-   if(!best?.records.length)throw Error('SEPA no informó productos compatibles de una sucursal de Rosario');
+   if(!best?.records.length){
+    const detail=sepa.data.diagnostics?.[store.id];
+    const reason=detail?(!detail.banners.length?'sin bandera ni razón social identificada en el archivo':!detail.branches?'cadena identificada, sin sucursales físicas de Rosario':!detail.products?'sucursales encontradas, sin precios de lista válidos':'precios encontrados, sin coincidencias compatibles con la canasta'):'sin productos compatibles';
+    throw Error(`SEPA: ${reason}${detail?` (${detail.banners.length} banderas, ${detail.branches} sucursales, ${detail.products} productos)` : ''}`);
+   }
    // Preserve a newer existing snapshot only when all its records belong to the same SEPA branch.
    const old=[...records.values()];
    const newer=old.length>0&&old.every(r=>r.source?.startsWith('SEPA')&&r.branchId===best.branchId&&Date.parse(r.checkedAt)>Date.parse(sepa.data.checkedAt));

@@ -21,7 +21,7 @@ def chain(row):
     if re.search(r'\bla\s*anonima\b', banner) or re.search(r'\bimportadora y exportadora de la patagonia\b', legal): return 'anonima'
     if re.search(r'\b(?:micro\s*go|micro\s*pack)\b', banner): return 'microgo'
     if re.search(r'\bdar\b', banner): return 'dar'
-    if not banner and re.search(r'\bdavid rosental\b', legal): return 'dar'
+    if re.search(r'\bdavid\s+rosental\b', legal) and (not banner or re.search(r'rosental|supermercado|^sin bandera$', banner)): return 'dar'
     if not banner and re.search(r'\bmicropack\b', legal): return 'microgo'
     return None
 
@@ -71,7 +71,7 @@ def positive(v):
         return x if math.isfinite(x) and x>0 else None
     except (ValueError,AttributeError): return None
 
-def scan(z, day, wanted, out, depth=0):
+def scan(z, day, wanted, out, stats, depth=0):
     if depth>3: raise ValueError('SEPA: exceso de ZIP anidados')
     groups=defaultdict(dict)
     for name in z.namelist():
@@ -82,7 +82,7 @@ def scan(z, day, wanted, out, depth=0):
             with tempfile.TemporaryFile() as f:
                 with z.open(name) as src: shutil.copyfileobj(src,f)
                 f.seek(0)
-                with zipfile.ZipFile(f) as nested: scan(nested,day,wanted,out,depth+1)
+                with zipfile.ZipFile(f) as nested: scan(nested,day,wanted,out,stats,depth+1)
     for folder, files in groups.items():
         if set(files)!={'comercio.csv','sucursales.csv','productos.csv'}: continue
         archive_day=parse_date(folder)
@@ -90,13 +90,18 @@ def scan(z, day, wanted, out, depth=0):
         banners={}
         for r in rows(z,files['comercio.csv']):
             c=chain(r); k=key(r)[:2]
-            if c in wanted and all(k): banners[k]=c
+            if c in wanted and all(k):
+                banners[k]=c
+                stats[c]['banners'].add((k, val(r,'comercio_bandera_nombre','bandera_nombre'), val(r,'comercio_razon_social','comercio_razonsocial')))
         if not banners: continue
         branches={}
         for r in rows(z,files['sucursales.csv']):
             k=key(r); c=banners.get(k[:2]); loc=norm(val(r,'sucursales_localidad')); prov=norm(val(r,'sucursales_provincia'))
-            if not c or not all(k) or loc!='rosario' or prov not in ('ar-s','santa fe','s'): continue
-            if 'web' in norm(val(r,'sucursales_tipo')): continue
+            if not c or not all(k): continue
+            stats[c]['locations'].add((loc,prov))
+            if loc.strip() != 'rosario' or prov.strip() not in ('ar-s','santa fe','s'): continue
+            kind=norm(val(r,'sucursales_tipo'))
+            if 'web' in kind or (c=='dar' and ('mayorista' in kind or 'distribu' in kind)): continue
             bid='|'.join(k); address=val(r,'sucursales_direccion'); name=val(r,'sucursales_nombre')
             b=out[c].setdefault(bid,{'id':bid,'label':', '.join(v for v in (name,address,'Rosario') if v),'products':[]})
             branches[k]=b
@@ -109,8 +114,8 @@ def scan(z, day, wanted, out, depth=0):
             b['products'].append({'name':name,'brand':val(r,'productos_marca'),'amount':positive(val(r,'productos_cantidad_presentacion')),'unit':val(r,'productos_unidad_medida_presentacion'),'price':price})
 
 def main():
-    wanted=set(sys.argv[1:]) or {'anonima','microgo','dar'}
-    if not wanted <= {'anonima','microgo','dar'}: raise ValueError('Cadena SEPA desconocida')
+    wanted=set(sys.argv[1:]) or {'anonima','dar'}
+    if not wanted <= {'anonima','dar'}: raise ValueError('Cadena SEPA desconocida')
     with tempfile.TemporaryDirectory() as directory:
         path=os.path.join(directory,'sepa.zip')
         # Optional fixture only: explicitly specify the file date, still enforce freshness in JS.
@@ -118,9 +123,12 @@ def main():
             path=os.environ['SEPA_LOCAL_ZIP']; day=dt.date.fromisoformat(os.environ['SEPA_LOCAL_DATE'])
         else: day=download(path)
         out={c:{} for c in wanted}
-        with zipfile.ZipFile(path) as z: scan(z,day,wanted,out)
+        stats={c:{'banners':set(),'locations':set()} for c in wanted}
+        with zipfile.ZipFile(path) as z: scan(z,day,wanted,out,stats)
+    summary={c:{'banners':sorted(v['banners']),'locations':sorted(v['locations']),'branches':len(out[c]),'products':sum(len(b['products']) for b in out[c].values())} for c,v in stats.items()}
+    print('SEPA diagnóstico: '+json.dumps(summary,ensure_ascii=False),file=sys.stderr)
     checked=dt.datetime.combine(day,dt.time(0),ART).isoformat()
-    print(json.dumps({'source':SOURCE,'checkedAt':checked,'stores':{c:list(b.values()) for c,b in out.items()}},ensure_ascii=False))
+    print(json.dumps({'source':SOURCE,'checkedAt':checked,'stores':{c:list(b.values()) for c,b in out.items()},'diagnostics':summary},ensure_ascii=False))
 
 if __name__=='__main__':
     try: main()
