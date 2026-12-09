@@ -1,12 +1,12 @@
 export const stores=[
 {id:'carrefour',name:'Carrefour',url:'https://www.carrefour.com.ar',type:'vtex'},
 {id:'coto',name:'Coto',url:'https://www.cotodigital.com.ar',type:'coto'},
-{id:'libertad',name:'Libertad',url:'https://www.hiperlibertad.com.ar',type:'vtex'},
+{id:'anonima',name:'La Anónima',url:'https://www.laanonima.com.ar',type:'sepa',note:'Precios de lista de una sucursal de Rosario informados a SEPA. Confirmá stock en la tienda.'},
 {id:'gallega',name:'La Gallega',url:'https://www.lagallega.com.ar',type:'asp'},
-{id:'microgo',name:'MicroGo / Micropack',url:'https://www.microgo.com.ar',type:'vtex',note:'Tienda online con envío y retiro en Rosario; precio online sin sucursal específica.'},
+{id:'microgo',name:'MicroGo / Micropack',url:'https://www.microgo.com.ar',type:'vtex',note:'Se priorizan precios de una sucursal rosarina en SEPA; si no hay datos, se intenta el catálogo online. Revisá el diagnóstico.'},
 {id:'jumbo',name:'Jumbo',url:'https://www.jumbo.com.ar',type:'vtex'},
 {id:'dia',name:'Día',url:'https://diaonline.supermercadosdia.com.ar',type:'vtex',planningEligible:false,note:'Referencia online: no se confirmó sucursal o entrega en Rosario. No participa del plan de compras local.'},
-{id:'dar',name:'DAR',url:'https://darentucasa.com.ar',type:'asp'},
+{id:'dar',name:'DAR',url:'https://darentucasa.com.ar',type:'asp',note:'Se priorizan precios de una sucursal rosarina en SEPA; si no hay datos, se intenta el catálogo online. Revisá el diagnóstico.'},
 {id:'reina',name:'La Reina',url:'https://www.lareinaonline.com.ar',type:'asp'},
 {id:'unico',name:'Único Lavalle',url:'https://supermercadounicolavalle.com.ar',type:'unico',localVerified:true}
 ];
